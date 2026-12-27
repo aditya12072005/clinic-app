@@ -148,7 +148,7 @@ async function addSlot() {
   if (isNaN(start)) return toast("Choose a date and time");
   if (start < new Date()) return toast("Choose a time in the future");
   const r = await api("/slots", { starts_at: start, ends_at: new Date(+start + 30 * 60000) });
-  toast(r.id ? "Slot added" : "Could not add the slot");
+  toast(r.id ? "Slot added" : r.message || "Could not add the slot");
   load();
 }
 

@@ -17,11 +17,19 @@ module.exports = (app, db) => {
       return res.status(403).json({ message: "Sirf admin" });
     }
     const { starts_at, ends_at } = req.body;
-    const r = await db.query(
-      "INSERT INTO slots (starts_at, ends_at) VALUES ($1, $2) RETURNING *",
-      [starts_at, ends_at]
-    );
-    res.json(r.rows[0]);
+        try {
+      const r = await db.query(
+        "INSERT INTO slots (starts_at, ends_at) VALUES ($1, $2) RETURNING *",
+        [starts_at, ends_at]
+      );
+      res.json(r.rows[0]);
+    } catch (error) {
+      if (error.code === "23P01") {
+        return res.status(409).json({ message: "This time overlaps another slot" });
+      }
+      console.log(error.message);
+      res.status(500).json({ message: "Could not add the slot" });
+    }
   });
 
   app.get("/slots", async (req, res) => {
