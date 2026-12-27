@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Booking</title>
+<style>
+  body { font-family: Arial; max-width: 480px; margin: 30px auto; padding: 0 16px; }
+  input, button { padding: 10px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+  button { background: #0b7a75; color: white; border: 0; border-radius: 6px; }
+</style>
+<h1>Clinic Booking</h1>
+<p id="msg"></p>
+
+<div id="auth">
+  <input id="name" placeholder="Naam (sirf signup ke liye)">
+  <input id="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <button onclick="signup()">Signup</button>
+</div>
+
+<div id="app" hidden>
+  <div id="admin" hidden>
+    <h3>Naya slot (30 min)</h3>
+    <input id="start" type="datetime-local">
+    <button onclick="addSlot()">Slot jodo</button>
+  </div>
+  <h3>Khaali slots</h3><div id="slots"></div>
+  <h3>Meri bookings</h3><div id="mine"></div>
+  <button onclick="location.reload()">Logout</button>
+</div>
+
+<script>
+let token = "";
+const $ = id => document.getElementById(id);
+
+async function api(url, data) {
+  const res = await fetch(url, {
+    method: data ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: data && JSON.stringify(data)
+  });
+  return res.json();
+}
+
+const form = () => ({ name: $("name").value, email: $("email").value, password: $("password").value });
+
+async function signup() {
+  $("msg").textContent = (await api("/signup", form())).message;
+}
+
+async function login() {
+  const r = await api("/login", form());
+  $("msg").textContent = r.message;
+  if (!r.token) return;
+  token = r.token;
+  const user = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  $("auth").hidden = true;
+  $("app").hidden = false;
+  $("admin").hidden = user.role !== "admin";
+  load();
+}
+
+async function addSlot() {
+  const start = new Date($("start").value);
+  if (isNaN(start)) return $("msg").textContent = "Date aur time chuno";
+  await api("/slots", { starts_at: start, ends_at: new Date(+start + 30 * 60000) });
+  load();
+}
+
+function list(box, rows, label, url) {
+  $(box).textContent = rows.length ? "" : "Kuch nahi hai";
+  rows.forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = new Date(s.starts_at).toLocaleString("en-IN") + " | " + label;
+    b.onclick = async () => {
+      $("msg").textContent = (await api(url, { slot_id: s.id })).message;
+      load();
+    };
+    $(box).appendChild(b);
+  });
+}
+
+async function load() {
+  list("slots", await api("/slots"), "Book karo", "/book");
+  list("mine", await api("/my-bookings"), "Cancel karo", "/cancel");
+}
+</script>
