@@ -64,6 +64,7 @@ async function addSlot() {
   const start = new Date($("start").value);
   if (isNaN(start)) return $("msg").textContent = "Date aur time chuno";
   await api("/slots", { starts_at: start, ends_at: new Date(+start + 30 * 60000) });
+  $("msg").textContent = "Slot ban gaya";
   load();
 }
 
