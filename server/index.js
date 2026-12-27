@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
-const { Pool } = require("pg");
+const { Pool, neonConfig } = require("@neondatabase/serverless");
+neonConfig.webSocketConstructor = require("ws");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -8,6 +9,7 @@ const app = express();
 app.use(express.json());
 app.use(express.static("public"));
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
+db.on("error", (error) => console.log("DB error:", error.message));
 
 
 
