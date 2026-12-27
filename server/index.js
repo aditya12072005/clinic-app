@@ -55,6 +55,6 @@ app.post("/login", async (req, res) => {
   }
 });
 require("./booking")(app, db);
-app.listen(5000, () => {
+app.listen(process.env.PORT || 5000, () => {
   console.log("Server chalu: http://localhost:5000");
 });
