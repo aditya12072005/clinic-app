@@ -77,4 +77,16 @@ module.exports = (app, db) => {
     );
     res.json(r.rows);
   });
+    app.get("/all-bookings", auth, async (req, res) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Sirf admin" });
+    }
+    const r = await db.query(
+      `SELECT u.name, u.email, s.starts_at FROM appointments a
+       JOIN users u ON u.id = a.user_id
+       JOIN slots s ON s.id = a.slot_id
+       WHERE a.status = 'booked' ORDER BY s.starts_at`
+    );
+    res.json(r.rows);
+  });
 };

@@ -84,6 +84,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-
       <div><h2>Available times</h2><div id="slots"></div></div>
       <div><h2>Your appointments</h2><div id="mine"></div></div>
     </div>
+        <div id="booked" hidden><h2>Patient bookings</h2><div id="all"></div></div>
   </section>
 </main>
 <p id="msg" role="status"></p>
@@ -140,6 +141,7 @@ async function login() {
   $("app").hidden = false;
   $("logout").hidden = false;
   $("admin").hidden = user.role !== "admin";
+  $("booked").hidden = user.role !== "admin";
   load();
 }
 
@@ -180,9 +182,22 @@ function list(box, rows, label, url, style, emptyText) {
   });
 }
 
+async function loadAll() {
+  const rows = await api("/all-bookings");
+  $("all").textContent = "";
+  if (!Array.isArray(rows) || !rows.length) return $("all").append(el("p", "empty", "No patient bookings yet."));
+  rows.forEach(b => {
+    const when = el("div", "when", b.name);
+    when.append(el("small", "", b.email + ", " + new Date(b.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })));
+    const card = el("div", "slot");
+    card.append(when);
+    $("all").append(card);
+  });
+}
 async function load() {
-  list("slots", await api("/slots"), "Book", "/book", "", "No times are open right now. Check again later.");
-  list("mine", await api("/my-bookings"), "Cancel", "/cancel", "ghost", "You have no appointments yet. Book one from the available times.");
+    if (!$("booked").hidden) loadAll();
+   list("slots", await api("/slots"), "Book", "/book", "", "No times are open right now. Check again later.");
+   list("mine", await api("/my-bookings"), "Cancel", "/cancel", "ghost", "You have no appointments yet. Book one from the available times.");
 }
 </script>
 </body>
